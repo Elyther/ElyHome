@@ -1,15 +1,15 @@
 package space.elyther.elyhome;
 
 import io.papermc.paper.dialog.Dialog;
-import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -38,7 +38,7 @@ public final class HomeCommand implements CommandExecutor {
             String[] args
     ) {
 
-        if (!(sender instanceof Player p)) {
+        if (!(sender instanceof Player player)) {
             sender.sendMessage("Players only.");
             return true;
         }
@@ -47,46 +47,41 @@ public final class HomeCommand implements CommandExecutor {
 
             case "home" -> {
                 if (args.length > 0) {
-                    teleport(p, args[0]);
+                    teleport(player, args[0]);
                 } else {
-                    openDialog(p);
+                    openDialog(player);
                 }
             }
 
             case "sethome" -> {
                 String name = args.length == 0 ? "home" : args[0];
 
-                if (manager.set(p, name, p.getLocation())) {
-                    p.sendMessage(
-                            Component.text(
-                                    "Home saved: " + name,
-                                    NamedTextColor.GREEN
-                            )
-                    );
+                if (manager.set(player, name, player.getLocation())) {
+                    player.sendMessage(Component.text(
+                            "Ev saxlanıldı: " + name,
+                            NamedTextColor.GREEN
+                    ));
                 } else {
-                    p.sendMessage(
-                            Component.text(
-                                    "Home limit reached or invalid name (1-16 letters/numbers).",
-                                    NamedTextColor.RED
-                            )
-                    );
+                    player.sendMessage(Component.text(
+                            "Ev limiti dolub və ya ev adı yanlışdır!",
+                            NamedTextColor.RED
+                    ));
                 }
             }
 
             case "delhome" -> {
                 if (args.length == 0) {
-                    p.sendMessage(
-                            Component.text(
-                                    "Usage: /delhome <name>",
-                                    NamedTextColor.YELLOW
-                            )
-                    );
+                    player.sendMessage(Component.text(
+                            "İstifadə: /delhome <ad>",
+                            NamedTextColor.YELLOW
+                    ));
                 } else {
-                    p.sendMessage(
-                            manager.delete(p, args[0])
-                                    ? Component.text("Home deleted.", NamedTextColor.GREEN)
-                                    : Component.text("Home not found.", NamedTextColor.RED)
-                    );
+                    boolean deleted = manager.delete(player, args[0]);
+
+                    player.sendMessage(Component.text(
+                            deleted ? "Ev silindi." : "Ev tapılmadı.",
+                            deleted ? NamedTextColor.GREEN : NamedTextColor.RED
+                    ));
                 }
             }
         }
@@ -94,122 +89,98 @@ public final class HomeCommand implements CommandExecutor {
         return true;
     }
 
-    private void teleport(Player p, String name) {
+    private void teleport(Player player, String name) {
 
-        Home h = manager.find(p, name);
+        Home home = manager.find(player, name);
 
-        if (h == null) {
-            p.sendMessage(
-                    Component.text("Home not found.", NamedTextColor.RED)
-            );
+        if (home == null) {
+            player.sendMessage(Component.text(
+                    "Ev tapılmadı!",
+                    NamedTextColor.RED
+            ));
             return;
         }
 
-        p.teleportAsync(h.location()).thenAccept(ok -> {
-            if (ok) {
-                p.sendMessage(
-                        Component.text(
-                                "Teleported to " + h.name(),
-                                NamedTextColor.GREEN
-                        )
-                );
+        player.teleportAsync(home.location()).thenAccept(success -> {
+            if (success) {
+                player.sendMessage(Component.text(
+                        home.name() + " evinə teleport olundun.",
+                        NamedTextColor.GREEN
+                ));
             }
         });
     }
 
-    private void openDialog(Player p) {
+    private void openDialog(Player player) {
 
+        List<Home> homes = manager.list(player);
         List<ActionButton> buttons = new ArrayList<>();
 
-        // Mövcud evlər
-        for (Home h : manager.list(p)) {
+        for (Home home : homes) {
 
             buttons.add(
                     ActionButton.builder(
                             Component.text(
-                                    "⌂  " + h.name(),
+                                    "⌂  " + home.name(),
                                     NamedTextColor.AQUA
                             )
                     )
-                    .tooltip(
-                            Component.text(
-                                    "Teleport to " + h.name()
-                            )
-                    )
-                    .action(
-                            DialogAction.staticAction(
-                                    ClickEvent.runCommand("/home " + h.name())
-                            )
-                    )
+                    .tooltip(Component.text("Bu evə teleport ol"))
+                    .action(DialogAction.staticAction(
+                            ClickEvent.runCommand("/home " + home.name())
+                    ))
                     .build()
             );
         }
 
-        // Yeni ev yaratmaq
         buttons.add(
                 ActionButton.builder(
                         Component.text(
-                                "+ Create home",
+                                "+ Ev yarat",
                                 NamedTextColor.GREEN
                         )
                 )
-                .tooltip(
-                        Component.text("Create your default home")
-                )
-                .action(
-                        DialogAction.staticAction(
-                                ClickEvent.runCommand("/sethome")
-                        )
-                )
+                .tooltip(Component.text("Yeni ev yarat"))
+                .action(DialogAction.staticAction(
+                        ClickEvent.runCommand("/sethome")
+                ))
                 .build()
         );
 
-        String max = manager.limit(p) == Integer.MAX_VALUE
+        int limit = manager.limit(player);
+
+        String max = limit == Integer.MAX_VALUE
                 ? "∞"
-                : String.valueOf(manager.limit(p));
+                : String.valueOf(limit);
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
 
-                .base(
-                        DialogBase.builder(
+                .base(DialogBase.builder(
+                        Component.text("ElyHome", NamedTextColor.AQUA)
+                )
+                .body(List.of(
+
+                        DialogBody.plainMessage(
                                 Component.text(
-                                        "ElyHome",
-                                        NamedTextColor.AQUA
+                                        "Evlər: " + homes.size() + " / " + max,
+                                        NamedTextColor.GRAY
+                                )
+                        ),
+
+                        DialogBody.plainMessage(
+                                Component.text(
+                                        "Teleport olmaq üçün evini seç.",
+                                        NamedTextColor.WHITE
                                 )
                         )
-                        .body(
-                                List.of(
-                                        DialogBody.plainMessage(
-                                                Component.text(
-                                                        "Homes: "
-                                                                + manager.list(p).size()
-                                                                + " / "
-                                                                + max,
-                                                        NamedTextColor.GRAY
-                                                )
-                                        ),
 
-                                        DialogBody.plainMessage(
-                                                Component.text(
-                                                        "Select a home to teleport. Use /sethome <name> for named homes and /delhome <name> to delete.",
-                                                        NamedTextColor.WHITE
-                                                )
-                                        )
-                                )
-                        )
-                        .canCloseWithEscape(true)
-                        .build()
-                )
+                ))
+                .canCloseWithEscape(true)
+                .build())
 
-                .type(
-                        DialogType.multiAction(
-                                buttons,
-                                null,
-                                2
-                        )
-                )
+                .type(DialogType.multiAction(buttons, null, 2))
         );
 
-        p.showDialog(dialog);
+        player.showDialog(dialog);
     }
 }
