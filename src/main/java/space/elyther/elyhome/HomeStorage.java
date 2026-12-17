@@ -3,6 +3,7 @@ package space.elyther.elyhome;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.WorldCreator;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -45,6 +46,38 @@ public final class HomeStorage {
         }
     }
 
+    private World loadWorld(String worldName) {
+
+        World world = Bukkit.getWorld(worldName);
+
+        if (world != null) {
+            return world;
+        }
+
+        File worldFolder = new File(
+                Bukkit.getWorldContainer(),
+                worldName
+        );
+
+        File levelFile = new File(worldFolder, "level.dat");
+
+        if (!levelFile.exists()) {
+            plugin.getLogger().warning(
+                    "Ev dünyası bulunamadı: " + worldName
+            );
+            return null;
+        }
+
+        try {
+            return Bukkit.createWorld(new WorldCreator(worldName));
+        } catch (Exception e) {
+            plugin.getLogger().severe(
+                    "Dünya yüklenemedi: " + worldName
+            );
+            return null;
+        }
+    }
+
     public List<Home> list(UUID uuid) {
         List<Home> homes = new ArrayList<>();
 
@@ -60,9 +93,13 @@ public final class HomeStorage {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    World world = Bukkit.getWorld(rs.getString("world"));
 
-                    if (world == null) continue;
+                    String worldName = rs.getString("world");
+                    World world = loadWorld(worldName);
+
+                    if (world == null) {
+                        continue;
+                    }
 
                     Location location = new Location(
                             world,
@@ -73,11 +110,16 @@ public final class HomeStorage {
                             rs.getFloat("pitch")
                     );
 
-                    homes.add(new Home(rs.getString("name"), location));
+                    homes.add(new Home(
+                            rs.getString("name"),
+                            location
+                    ));
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe("Load error: " + e.getMessage());
+            plugin.getLogger().severe(
+                    "Evler yüklenemedi: " + e.getMessage()
+            );
         }
 
         return homes;
@@ -117,7 +159,9 @@ public final class HomeStorage {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().severe("Save error: " + e.getMessage());
+            plugin.getLogger().severe(
+                    "Ev kaydedilemedi: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -132,7 +176,9 @@ public final class HomeStorage {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            plugin.getLogger().severe("Delete error: " + e.getMessage());
+            plugin.getLogger().severe(
+                    "Ev silinemedi: " + e.getMessage()
+            );
             return false;
         }
     }
@@ -142,7 +188,9 @@ public final class HomeStorage {
             try {
                 connection.close();
             } catch (SQLException e) {
-                plugin.getLogger().warning("Database close error: " + e.getMessage());
+                plugin.getLogger().warning(
+                        "Veritabanı kapatılamadı: " + e.getMessage()
+                );
             }
         }
     }
