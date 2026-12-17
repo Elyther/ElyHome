@@ -10,6 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +51,9 @@ public final class HomeCommand implements CommandExecutor {
         for (Home h : manager.list(p)) {
             buttons.add(ActionButton.builder(Component.text("⌂  " + h.name(), NamedTextColor.AQUA))
                 .tooltip(Component.text("Teleport to " + h.name()))
-                .action(DialogAction.commandTemplate("/home " + h.name())).build());
+                .action(DialogAction.staticAction(
+    ClickEvent.runCommand("/home " + h.name())
+)).build());
         }
         buttons.add(ActionButton.builder(Component.text("+ Create home", NamedTextColor.GREEN))
             .tooltip(Component.text("Create your default home"))
