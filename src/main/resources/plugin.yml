@@ -1,20 +1,19 @@
 name: ElyHome
-version: '${version}'
+version: 1.0.0
 main: space.elyther.elyhome.ElyHome
-api-version: '1.21.11'
-authors: [Elyther]
-softdepend: [LuckPerms]
+api-version: '26.3'
+author: Elyther
+description: Advanced home management plugin
+
 commands:
   home:
-    description: Opens ElyHome dialog or teleports to a home
+    description: Open home menu or teleport
     usage: /home [name]
-    aliases: [homes]
+
   sethome:
-    description: Sets a home
+    description: Set a home
     usage: /sethome [name]
+
   delhome:
-    description: Deletes a home
+    description: Delete a home
     usage: /delhome <name>
-permissions:
-  elyhome.admin:
-    default: op
