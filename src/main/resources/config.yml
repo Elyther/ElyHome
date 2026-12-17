@@ -1,0 +1,8 @@
+default-limit: 1
+group-limits:
+  default: 1
+  vip: 3
+  vip+: 5
+  owner: 5
+  admin: 5
+  developer: 5

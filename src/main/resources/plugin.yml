@@ -1,0 +1,20 @@
+name: ElyHome
+version: '${version}'
+main: space.elyther.elyhome.ElyHome
+api-version: '1.21.11'
+authors: [Elyther]
+softdepend: [LuckPerms]
+commands:
+  home:
+    description: Opens ElyHome dialog or teleports to a home
+    usage: /home [name]
+    aliases: [homes]
+  sethome:
+    description: Sets a home
+    usage: /sethome [name]
+  delhome:
+    description: Deletes a home
+    usage: /delhome <name>
+permissions:
+  elyhome.admin:
+    default: op
