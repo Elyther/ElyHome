@@ -1,36 +1,52 @@
 package space.elyther.elyhome;
 
-import net.luckperms.api.LuckPerms;
-import net.luckperms.api.LuckPermsProvider;
-import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+
 import java.sql.SQLException;
 
 public final class ElyHome extends JavaPlugin {
-    private HomeStorage storage;
-    private HomeManager manager;
 
-    @Override public void onEnable() {
+    private HomeStorage storage;
+
+    @Override
+    public void onEnable() {
         saveDefaultConfig();
+
+        storage = new HomeStorage(this);
+
         try {
-            storage = new HomeStorage(this);
-            storage.initialize();
+            storage.open();
         } catch (SQLException e) {
-            getLogger().severe("SQLite initialization failed: " + e.getMessage());
-            Bukkit.getPluginManager().disablePlugin(this);
+            getLogger().severe("Database error: " + e.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        LuckPerms lp = null;
-        if (Bukkit.getPluginManager().getPlugin("LuckPerms") != null) {
-            try { lp = LuckPermsProvider.get(); }
-            catch (IllegalStateException ignored) { getLogger().warning("LuckPerms API unavailable."); }
-        }
-        manager = new HomeManager(this, storage, lp);
+
+        HomeManager manager = new HomeManager(this, storage);
         HomeCommand executor = new HomeCommand(this, manager);
-        getCommand("home").setExecutor(executor);
-        getCommand("sethome").setExecutor(executor);
-        getCommand("delhome").setExecutor(executor);
-        getLogger().info("ElyHome enabled.");
+
+        registerCommand("home", executor);
+        registerCommand("sethome", executor);
+        registerCommand("delhome", executor);
+
+        getLogger().info("ElyHome enabled!");
     }
-    @Override public void onDisable() { if (storage != null) storage.close(); }
+
+    private void registerCommand(String name, HomeCommand executor) {
+        PluginCommand command = getCommand(name);
+
+        if (command != null) {
+            command.setExecutor(executor);
+        } else {
+            getLogger().severe("Command not found: " + name);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        if (storage != null) {
+            storage.close();
+        }
+    }
 }
