@@ -1,17 +1,24 @@
-plugins { id 'java' }
+plugins {
+    id 'java'
+}
+
 group = 'space.elyther'
 version = '1.0.0'
+
 repositories {
     mavenCentral()
-    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
-    maven { url = 'https://repo.lucko.me/' }
+
+    maven {
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
 }
+
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
-    compileOnly 'net.luckperms:api:5.4'
-    implementation 'org.xerial:sqlite-jdbc:3.50.3.0'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.+'
 }
-java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
-processResources { filteringCharset = 'UTF-8'; filesMatching('plugin.yml') { expand(version: project.version) } }
-jar { archiveBaseName = 'ElyHome' }
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
