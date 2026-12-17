@@ -1,5 +1,6 @@
-default-limit: 1
-group-limits:
+admin-bypass: true
+
+home-limits:
   default: 1
   vip: 3
   vip+: 5
