@@ -11,6 +11,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -39,7 +40,7 @@ public final class HomeCommand implements CommandExecutor {
     ) {
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Players only.");
+            sender.sendMessage("Bu komutu yalnızca oyuncular kullanabilir.");
             return true;
         }
 
@@ -58,12 +59,12 @@ public final class HomeCommand implements CommandExecutor {
 
                 if (manager.set(player, name, player.getLocation())) {
                     player.sendMessage(Component.text(
-                            "Ev saxlanıldı: " + name,
+                            "Ev kaydedildi: " + name,
                             NamedTextColor.GREEN
                     ));
                 } else {
                     player.sendMessage(Component.text(
-                            "Ev limiti dolub və ya ev adı yanlışdır!",
+                            "Ev limiti dolu veya ev adı geçersiz!",
                             NamedTextColor.RED
                     ));
                 }
@@ -72,14 +73,14 @@ public final class HomeCommand implements CommandExecutor {
             case "delhome" -> {
                 if (args.length == 0) {
                     player.sendMessage(Component.text(
-                            "İstifadə: /delhome <ad>",
+                            "Kullanım: /delhome <isim>",
                             NamedTextColor.YELLOW
                     ));
                 } else {
                     boolean deleted = manager.delete(player, args[0]);
 
                     player.sendMessage(Component.text(
-                            deleted ? "Ev silindi." : "Ev tapılmadı.",
+                            deleted ? "Ev silindi." : "Ev bulunamadı.",
                             deleted ? NamedTextColor.GREEN : NamedTextColor.RED
                     ));
                 }
@@ -95,19 +96,37 @@ public final class HomeCommand implements CommandExecutor {
 
         if (home == null) {
             player.sendMessage(Component.text(
-                    "Ev tapılmadı!",
+                    "Ev bulunamadı veya evin dünyası yüklenemedi!",
                     NamedTextColor.RED
             ));
             return;
         }
 
+        player.sendMessage(Component.text(
+                "Evine ışınlanıyorsun...",
+                NamedTextColor.YELLOW
+        ));
+
         player.teleportAsync(home.location()).thenAccept(success -> {
-            if (success) {
-                player.sendMessage(Component.text(
-                        home.name() + " evinə teleport olundun.",
-                        NamedTextColor.GREEN
-                ));
-            }
+
+            Bukkit.getScheduler().runTask(plugin, () -> {
+
+                if (!player.isOnline()) {
+                    return;
+                }
+
+                if (success) {
+                    player.sendMessage(Component.text(
+                            home.name() + " evine ışınlandın!",
+                            NamedTextColor.GREEN
+                    ));
+                } else {
+                    player.sendMessage(Component.text(
+                            "Işınlanma başarısız oldu!",
+                            NamedTextColor.RED
+                    ));
+                }
+            });
         });
     }
 
@@ -125,7 +144,7 @@ public final class HomeCommand implements CommandExecutor {
                                     NamedTextColor.AQUA
                             )
                     )
-                    .tooltip(Component.text("Bu evə teleport ol"))
+                    .tooltip(Component.text("Bu eve ışınlan"))
                     .action(DialogAction.staticAction(
                             ClickEvent.runCommand("/home " + home.name())
                     ))
@@ -136,11 +155,11 @@ public final class HomeCommand implements CommandExecutor {
         buttons.add(
                 ActionButton.builder(
                         Component.text(
-                                "+ Ev yarat",
+                                "+ Ev oluştur",
                                 NamedTextColor.GREEN
                         )
                 )
-                .tooltip(Component.text("Yeni ev yarat"))
+                .tooltip(Component.text("Yeni ev oluştur"))
                 .action(DialogAction.staticAction(
                         ClickEvent.runCommand("/sethome")
                 ))
@@ -162,14 +181,14 @@ public final class HomeCommand implements CommandExecutor {
 
                         DialogBody.plainMessage(
                                 Component.text(
-                                        "Evlər: " + homes.size() + " / " + max,
+                                        "Evler: " + homes.size() + " / " + max,
                                         NamedTextColor.GRAY
                                 )
                         ),
 
                         DialogBody.plainMessage(
                                 Component.text(
-                                        "Teleport olmaq üçün evini seç.",
+                                        "Işınlanmak için evini seç.",
                                         NamedTextColor.WHITE
                                 )
                         )
