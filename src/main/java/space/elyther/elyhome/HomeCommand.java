@@ -13,15 +13,17 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public final class HomeCommand implements CommandExecutor {
 
@@ -98,31 +100,51 @@ public final class HomeCommand implements CommandExecutor {
 
         if (home == null) {
             player.sendMessage(Component.text(
-                    "Ev bulunamadı!",
+                    "Ev bulunamadı veya dünya yüklenemedi!",
                     NamedTextColor.RED
             ));
             return;
         }
 
-        Location loc = home.location();
+        Location saved = home.location();
 
-        if (loc.getWorld() == null) {
+        String worldName = saved.getWorld().getName();
+
+        World world = Bukkit.getWorld(worldName);
+
+        if (world == null) {
+
+            File worldFolder = new File(
+                    Bukkit.getWorldContainer(),
+                    worldName
+            );
+
+            if (!new File(worldFolder, "level.dat").exists()) {
+                player.sendMessage(Component.text(
+                        "Evin bulunduğu dünya bulunamadı!",
+                        NamedTextColor.RED
+                ));
+                return;
+            }
+
+            world = Bukkit.createWorld(new WorldCreator(worldName));
+        }
+
+        if (world == null) {
             player.sendMessage(Component.text(
-                    "Evin dünyası bulunamadı!",
+                    "Dünya yüklenemedi!",
                     NamedTextColor.RED
             ));
             return;
         }
 
-        String command = String.format(
-                Locale.US,
-                "essentials:tppos %.2f %.2f %.2f %.2f %.2f %s",
-                loc.getX(),
-                loc.getY(),
-                loc.getZ(),
-                loc.getYaw(),
-                loc.getPitch(),
-                loc.getWorld().getName()
+        Location destination = new Location(
+                world,
+                saved.getX(),
+                saved.getY(),
+                saved.getZ(),
+                saved.getYaw(),
+                saved.getPitch()
         );
 
         player.sendMessage(Component.text(
@@ -130,14 +152,21 @@ public final class HomeCommand implements CommandExecutor {
                 NamedTextColor.YELLOW
         ));
 
-        boolean result = Bukkit.dispatchCommand(player, command);
+        player.teleportAsync(destination).thenAccept(success -> {
+            Bukkit.getScheduler().runTask(plugin, () -> {
 
-        if (!result) {
-            player.sendMessage(Component.text(
-                    "Işınlanma başarısız! EssentialsX kontrol et.",
-                    NamedTextColor.RED
-            ));
-        }
+                if (!player.isOnline()) return;
+
+                player.sendMessage(Component.text(
+                        success
+                                ? "Evine ışınlandın: " + name
+                                : "Işınlanma başarısız oldu!",
+                        success
+                                ? NamedTextColor.GREEN
+                                : NamedTextColor.RED
+                ));
+            });
+        });
     }
 
     private void openDialog(Player player) {
@@ -188,21 +217,18 @@ public final class HomeCommand implements CommandExecutor {
                         Component.text("ElyHome", NamedTextColor.AQUA)
                 )
                 .body(List.of(
-
                         DialogBody.plainMessage(
                                 Component.text(
                                         "Evler: " + homes.size() + " / " + max,
                                         NamedTextColor.GRAY
                                 )
                         ),
-
                         DialogBody.plainMessage(
                                 Component.text(
                                         "Işınlanmak için evini seç.",
                                         NamedTextColor.WHITE
                                 )
                         )
-
                 ))
                 .canCloseWithEscape(true)
                 .build())
