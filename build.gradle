@@ -1,9 +1,10 @@
 plugins {
     id 'java'
+    id 'com.gradleup.shadow' version '8.3.6'
 }
 
 group = 'space.elyther'
-version = '1.0.0'
+version = '1.1.0'
 
 repositories {
     mavenCentral()
@@ -11,14 +12,35 @@ repositories {
     maven {
         url = 'https://repo.papermc.io/repository/maven-public/'
     }
+
+    maven {
+        url = 'https://repo.lucko.me/'
+    }
 }
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.3.build.+'
+    compileOnly 'net.luckperms:api:5.4'
+
+    implementation 'org.xerial:sqlite-jdbc:3.50.3.0'
 }
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+shadowJar {
+    archiveClassifier = ''
+    relocate 'org.sqlite', 'space.elyther.elyhome.libs.sqlite'
+}
+
+build {
+    dependsOn shadowJar
 }
