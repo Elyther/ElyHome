@@ -1,36 +1,100 @@
 package space.elyther.elyhome;
 
 import net.luckperms.api.LuckPerms;
+import net.luckperms.api.LuckPermsProvider;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class HomeManager {
+
+    private static final Pattern NAME_PATTERN =
+            Pattern.compile("[A-Za-z0-9_-]{1,16}");
+
     private final JavaPlugin plugin;
     private final HomeStorage storage;
-    private final LuckPerms luckPerms;
-    public HomeManager(JavaPlugin plugin, HomeStorage storage, LuckPerms luckPerms) {
-        this.plugin = plugin; this.storage = storage; this.luckPerms = luckPerms;
+
+    public HomeManager(JavaPlugin plugin, HomeStorage storage) {
+        this.plugin = plugin;
+        this.storage = storage;
     }
-    public List<Home> list(Player p) { return storage.list(p.getUniqueId()); }
-    public int limit(Player p) {
-        if (p.hasPermission("elyhome.admin")) return Integer.MAX_VALUE;
-        String group = "default";
-        if (luckPerms != null) {
-            var user = luckPerms.getUserManager().getUser(p.getUniqueId());
-            if (user != null) group = user.getPrimaryGroup().toLowerCase();
+
+    public List<Home> list(Player player) {
+        return storage.list(player.getUniqueId());
+    }
+
+    public Home find(Player player, String name) {
+        return storage.find(player.getUniqueId(), name);
+    }
+
+    public boolean delete(Player player, String name) {
+        return storage.delete(player.getUniqueId(), name);
+    }
+
+    public int limit(Player player) {
+
+        if (plugin.getConfig().getBoolean("admin-bypass", true)
+                && player.hasPermission("elyhome.admin")) {
+            return Integer.MAX_VALUE;
         }
-        return plugin.getConfig().getInt("group-limits." + group, plugin.getConfig().getInt("default-limit", 1));
+
+        String group = getPrimaryGroup(player);
+
+        int limit = plugin.getConfig().getInt(
+                "home-limits." + group, -1
+        );
+
+        if (limit >= 0) {
+            return limit;
+        }
+
+        return plugin.getConfig().getInt("home-limits.default", 1);
     }
-    public Home find(Player p, String name) {
-        return list(p).stream().filter(h -> h.name().equalsIgnoreCase(name)).findFirst().orElse(null);
+
+    private String getPrimaryGroup(Player player) {
+        try {
+            LuckPerms luckPerms = LuckPermsProvider.get();
+
+            var user = luckPerms.getUserManager()
+                    .getUser(player.getUniqueId());
+
+            if (user != null) {
+                return user.getPrimaryGroup().toLowerCase(Locale.ROOT);
+            }
+
+        } catch (IllegalStateException ignored) {
+        }
+
+        return "default";
     }
-    public boolean set(Player p, String name, Location loc) {
-        if (name == null || !name.matches("[A-Za-z0-9_-]{1,16}")) return false;
-        boolean exists = find(p, name) != null;
-        if (!exists && list(p).size() >= limit(p)) return false;
-        return storage.save(p.getUniqueId(), name, loc);
+
+    public boolean set(Player player, String name, Location location) {
+
+        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
+            return false;
+        }
+
+        if (location.getWorld() == null) {
+            return false;
+        }
+
+        List<Home> homes = list(player);
+
+        boolean updating = homes.stream()
+                .anyMatch(home -> home.name().equalsIgnoreCase(name));
+
+        if (!updating && homes.size() >= limit(player)) {
+            return false;
+        }
+
+        return storage.save(
+                player.getUniqueId(),
+                name,
+                location
+        );
     }
-    public boolean delete(Player p, String name) { return storage.delete(p.getUniqueId(), name); }
 }
