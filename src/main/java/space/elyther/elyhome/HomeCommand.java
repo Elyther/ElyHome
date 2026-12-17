@@ -98,7 +98,7 @@ public final class HomeCommand implements CommandExecutor {
 
         if (home == null) {
             player.sendMessage(Component.text(
-                    "Ev bulunamadı veya dünya yüklenemedi!",
+                    "Ev bulunamadı!",
                     NamedTextColor.RED
             ));
             return;
@@ -108,23 +108,21 @@ public final class HomeCommand implements CommandExecutor {
 
         if (loc.getWorld() == null) {
             player.sendMessage(Component.text(
-                    "Evin bulunduğu dünya bulunamadı!",
+                    "Evin dünyası bulunamadı!",
                     NamedTextColor.RED
             ));
             return;
         }
 
-        String world = loc.getWorld().getName();
-
         String command = String.format(
                 Locale.US,
-                "essentials:tppos %.2f %.2f %.2f %s %.2f %.2f",
+                "essentials:tppos %.2f %.2f %.2f %.2f %.2f %s",
                 loc.getX(),
                 loc.getY(),
                 loc.getZ(),
-                world,
                 loc.getYaw(),
-                loc.getPitch()
+                loc.getPitch(),
+                loc.getWorld().getName()
         );
 
         player.sendMessage(Component.text(
@@ -132,11 +130,11 @@ public final class HomeCommand implements CommandExecutor {
                 NamedTextColor.YELLOW
         ));
 
-        boolean executed = Bukkit.dispatchCommand(player, command);
+        boolean result = Bukkit.dispatchCommand(player, command);
 
-        if (!executed) {
+        if (!result) {
             player.sendMessage(Component.text(
-                    "Işınlanma başarısız! EssentialsX ve tppos yetkisini kontrol et.",
+                    "Işınlanma başarısız! EssentialsX kontrol et.",
                     NamedTextColor.RED
             ));
         }
