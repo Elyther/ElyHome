@@ -12,6 +12,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -20,6 +21,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class HomeCommand implements CommandExecutor {
 
@@ -96,38 +98,48 @@ public final class HomeCommand implements CommandExecutor {
 
         if (home == null) {
             player.sendMessage(Component.text(
-                    "Ev bulunamadı veya evin dünyası yüklenemedi!",
+                    "Ev bulunamadı veya dünya yüklenemedi!",
                     NamedTextColor.RED
             ));
             return;
         }
+
+        Location loc = home.location();
+
+        if (loc.getWorld() == null) {
+            player.sendMessage(Component.text(
+                    "Evin bulunduğu dünya bulunamadı!",
+                    NamedTextColor.RED
+            ));
+            return;
+        }
+
+        String world = loc.getWorld().getName();
+
+        String command = String.format(
+                Locale.US,
+                "essentials:tppos %.2f %.2f %.2f %s %.2f %.2f",
+                loc.getX(),
+                loc.getY(),
+                loc.getZ(),
+                world,
+                loc.getYaw(),
+                loc.getPitch()
+        );
 
         player.sendMessage(Component.text(
                 "Evine ışınlanıyorsun...",
                 NamedTextColor.YELLOW
         ));
 
-        player.teleportAsync(home.location()).thenAccept(success -> {
+        boolean executed = Bukkit.dispatchCommand(player, command);
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
-
-                if (!player.isOnline()) {
-                    return;
-                }
-
-                if (success) {
-                    player.sendMessage(Component.text(
-                            home.name() + " evine ışınlandın!",
-                            NamedTextColor.GREEN
-                    ));
-                } else {
-                    player.sendMessage(Component.text(
-                            "Işınlanma başarısız oldu!",
-                            NamedTextColor.RED
-                    ));
-                }
-            });
-        });
+        if (!executed) {
+            player.sendMessage(Component.text(
+                    "Işınlanma başarısız! EssentialsX ve tppos yetkisini kontrol et.",
+                    NamedTextColor.RED
+            ));
+        }
     }
 
     private void openDialog(Player player) {
