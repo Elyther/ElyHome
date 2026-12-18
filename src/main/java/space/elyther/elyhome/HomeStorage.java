@@ -47,33 +47,18 @@ public final class HomeStorage {
     }
 
     private World loadWorld(String worldName) {
-
         World world = Bukkit.getWorld(worldName);
 
-        if (world != null) {
-            return world;
-        }
+        if (world != null) return world;
 
-        File worldFolder = new File(
-                Bukkit.getWorldContainer(),
-                worldName
-        );
+        File folder = new File(Bukkit.getWorldContainer(), worldName);
 
-        File levelFile = new File(worldFolder, "level.dat");
-
-        if (!levelFile.exists()) {
-            plugin.getLogger().warning(
-                    "Ev dünyası bulunamadı: " + worldName
-            );
-            return null;
-        }
+        if (!new File(folder, "level.dat").exists()) return null;
 
         try {
             return Bukkit.createWorld(new WorldCreator(worldName));
         } catch (Exception e) {
-            plugin.getLogger().severe(
-                    "Dünya yüklenemedi: " + worldName
-            );
+            plugin.getLogger().warning("Dünya yüklenemedi: " + worldName);
             return null;
         }
     }
@@ -83,9 +68,7 @@ public final class HomeStorage {
 
         String sql = """
             SELECT name, world, x, y, z, yaw, pitch
-            FROM homes
-            WHERE uuid = ?
-            ORDER BY name
+            FROM homes WHERE uuid = ? ORDER BY name
         """;
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -93,13 +76,9 @@ public final class HomeStorage {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+                    World world = loadWorld(rs.getString("world"));
 
-                    String worldName = rs.getString("world");
-                    World world = loadWorld(worldName);
-
-                    if (world == null) {
-                        continue;
-                    }
+                    if (world == null) continue;
 
                     Location location = new Location(
                             world,
@@ -110,16 +89,11 @@ public final class HomeStorage {
                             rs.getFloat("pitch")
                     );
 
-                    homes.add(new Home(
-                            rs.getString("name"),
-                            location
-                    ));
+                    homes.add(new Home(rs.getString("name"), location));
                 }
             }
         } catch (SQLException e) {
-            plugin.getLogger().severe(
-                    "Evler yüklenemedi: " + e.getMessage()
-            );
+            plugin.getLogger().severe(e.getMessage());
         }
 
         return homes;
@@ -127,9 +101,8 @@ public final class HomeStorage {
 
     public Home find(UUID uuid, String name) {
         return list(uuid).stream()
-                .filter(home -> home.name().equalsIgnoreCase(name))
-                .findFirst()
-                .orElse(null);
+                .filter(h -> h.name().equalsIgnoreCase(name))
+                .findFirst().orElse(null);
     }
 
     public boolean save(UUID uuid, String name, Location location) {
@@ -157,11 +130,8 @@ public final class HomeStorage {
             ps.setFloat(8, location.getPitch());
 
             return ps.executeUpdate() > 0;
-
         } catch (SQLException e) {
-            plugin.getLogger().severe(
-                    "Ev kaydedilemedi: " + e.getMessage()
-            );
+            plugin.getLogger().severe(e.getMessage());
             return false;
         }
     }
@@ -172,13 +142,27 @@ public final class HomeStorage {
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, name);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            plugin.getLogger().severe(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean rename(UUID uuid, String oldName, String newName) {
+        String sql = """
+            UPDATE homes SET name = ?
+            WHERE uuid = ? AND name = ? COLLATE NOCASE
+        """;
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, newName);
+            ps.setString(2, uuid.toString());
+            ps.setString(3, oldName);
 
             return ps.executeUpdate() > 0;
-
         } catch (SQLException e) {
-            plugin.getLogger().severe(
-                    "Ev silinemedi: " + e.getMessage()
-            );
+            plugin.getLogger().severe(e.getMessage());
             return false;
         }
     }
@@ -188,9 +172,7 @@ public final class HomeStorage {
             try {
                 connection.close();
             } catch (SQLException e) {
-                plugin.getLogger().warning(
-                        "Veritabanı kapatılamadı: " + e.getMessage()
-                );
+                plugin.getLogger().warning(e.getMessage());
             }
         }
     }
