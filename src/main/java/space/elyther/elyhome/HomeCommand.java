@@ -1,9 +1,6 @@
 package space.elyther.elyhome;
 
 import io.papermc.paper.dialog.Dialog;
-import io.papermc.paper.registry.data.dialog.action.DialogAction;
-
-import net.kyori.adventure.text.event.ClickCallback;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
 import io.papermc.paper.registry.data.dialog.action.DialogAction;
@@ -13,6 +10,7 @@ import io.papermc.paper.registry.data.dialog.type.DialogType;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.bukkit.Bukkit;
@@ -45,6 +43,7 @@ public final class HomeCommand implements CommandExecutor {
         return Component.text(value, color);
     }
 
+    // DÜYMƏ
     private ActionButton button(
             String title,
             String command,
@@ -58,8 +57,18 @@ public final class HomeCommand implements CommandExecutor {
                 .build();
     }
 
-    private DialogBody item(Material material) {
+    // ITEM + YANINDA YAZI
+    private DialogBody item(
+            Material material,
+            String description,
+            NamedTextColor color
+    ) {
         return DialogBody.item(new ItemStack(material))
+                .description(
+                        DialogBody.plainMessage(
+                                text(description, color)
+                        )
+                )
                 .showTooltip(true)
                 .showDecorations(false)
                 .width(32)
@@ -76,7 +85,9 @@ public final class HomeCommand implements CommandExecutor {
     ) {
 
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("Bu komutu yalnızca oyuncular kullanabilir.");
+            sender.sendMessage(
+                    "Bu komutu yalnızca oyuncular kullanabilir."
+            );
             return true;
         }
 
@@ -103,7 +114,6 @@ public final class HomeCommand implements CommandExecutor {
                     return true;
                 }
 
-                // İSİM DEĞİŞTİRME DİALOGU
                 if (args[0].equalsIgnoreCase("renamegui")
                         && args.length >= 2) {
 
@@ -130,7 +140,7 @@ public final class HomeCommand implements CommandExecutor {
                     return true;
                 }
 
-                // KOMUTLA İSİM DEĞİŞTİRME
+                // KOMUTLA EV ADI DEĞİŞTİRME
                 if (args[0].equalsIgnoreCase("rename")
                         && args.length == 3) {
 
@@ -159,7 +169,9 @@ public final class HomeCommand implements CommandExecutor {
 
             case "sethome" -> {
 
-                String name = args.length == 0 ? "home" : args[0];
+                String name = args.length == 0
+                        ? "home"
+                        : args[0];
 
                 boolean success = manager.set(
                         player,
@@ -189,7 +201,9 @@ public final class HomeCommand implements CommandExecutor {
                 boolean deleted = manager.delete(player, args[0]);
 
                 player.sendMessage(text(
-                        deleted ? "Ev silindi." : "Ev bulunamadı.",
+                        deleted
+                                ? "Ev silindi."
+                                : "Ev bulunamadı.",
                         deleted
                                 ? NamedTextColor.GREEN
                                 : NamedTextColor.RED
@@ -241,7 +255,9 @@ public final class HomeCommand implements CommandExecutor {
                 return;
             }
 
-            world = Bukkit.createWorld(new WorldCreator(worldName));
+            world = Bukkit.createWorld(
+                    new WorldCreator(worldName)
+            );
         }
 
         if (world == null) {
@@ -288,16 +304,19 @@ public final class HomeCommand implements CommandExecutor {
         List<ActionButton> buttons = new ArrayList<>();
         List<DialogBody> bodies = new ArrayList<>();
 
-        bodies.add(item(Material.COMPASS));
-
-        bodies.add(DialogBody.plainMessage(
-                text(
-                        "Evlerinizi buradan yönetin.",
-                        NamedTextColor.GRAY
-                )
+        bodies.add(item(
+                Material.COMPASS,
+                "Evlerinizi buradan yönetin.",
+                NamedTextColor.GRAY
         ));
 
         for (Home home : homes) {
+
+            bodies.add(item(
+                    Material.RED_BED,
+                    home.name(),
+                    NamedTextColor.AQUA
+            ));
 
             buttons.add(button(
                     home.name(),
@@ -306,7 +325,11 @@ public final class HomeCommand implements CommandExecutor {
             ));
         }
 
-        bodies.add(item(Material.EMERALD));
+        bodies.add(item(
+                Material.EMERALD,
+                "Ev Oluştur",
+                NamedTextColor.GREEN
+        ));
 
         buttons.add(button(
                 "Ev Oluştur",
@@ -320,11 +343,10 @@ public final class HomeCommand implements CommandExecutor {
                 ? "∞"
                 : String.valueOf(limit);
 
-        bodies.add(DialogBody.plainMessage(
-                text(
-                        "Evler: " + homes.size() + " / " + max,
-                        NamedTextColor.YELLOW
-                )
+        bodies.add(item(
+                Material.PAPER,
+                "Evler: " + homes.size() + " / " + max,
+                NamedTextColor.YELLOW
         ));
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
@@ -340,7 +362,7 @@ public final class HomeCommand implements CommandExecutor {
         player.showDialog(dialog);
     }
 
-    // EV YÖNETİMİ
+    // EV İDARƏETMƏ MENÜSÜ
     private void openHomeMenu(Player player, String name) {
 
         Home home = manager.find(player, name);
@@ -350,43 +372,46 @@ public final class HomeCommand implements CommandExecutor {
             return;
         }
 
+        String worldName = home.location().getWorld() != null
+                ? home.location().getWorld().getName()
+                : "Bilinmiyor";
+
         List<DialogBody> bodies = List.of(
 
-                item(Material.OAK_DOOR),
-
-                DialogBody.plainMessage(
-                        text("Ev: " + name, NamedTextColor.AQUA)
+                item(
+                        Material.OAK_DOOR,
+                        "Ev: " + name,
+                        NamedTextColor.AQUA
                 ),
 
-                DialogBody.plainMessage(
-                        text(
-                                "Dünya: " + home.location().getWorld().getName(),
-                                NamedTextColor.GRAY
-                        )
+                item(
+                        Material.GRASS_BLOCK,
+                        "Dünya: " + worldName,
+                        NamedTextColor.GRAY
                 ),
 
-                item(Material.ENDER_PEARL),
-
-                DialogBody.plainMessage(
-                        text("Işınlan", NamedTextColor.GREEN)
+                item(
+                        Material.ENDER_PEARL,
+                        "Işınlan",
+                        NamedTextColor.GREEN
                 ),
 
-                item(Material.NAME_TAG),
-
-                DialogBody.plainMessage(
-                        text("İsmi Değiştir", NamedTextColor.YELLOW)
+                item(
+                        Material.NAME_TAG,
+                        "İsmi Değiştir",
+                        NamedTextColor.YELLOW
                 ),
 
-                item(Material.TNT),
-
-                DialogBody.plainMessage(
-                        text("Evi Sil", NamedTextColor.RED)
+                item(
+                        Material.TNT,
+                        "Evi Sil",
+                        NamedTextColor.RED
                 ),
 
-                item(Material.ARROW),
-
-                DialogBody.plainMessage(
-                        text("Geri Dön", NamedTextColor.GRAY)
+                item(
+                        Material.ARROW,
+                        "Geri Dön",
+                        NamedTextColor.GRAY
                 )
         );
 
@@ -419,7 +444,10 @@ public final class HomeCommand implements CommandExecutor {
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(
-                        text("Ev Yönetimi: " + name, NamedTextColor.AQUA)
+                        text(
+                                "Ev Yönetimi: " + name,
+                                NamedTextColor.AQUA
+                        )
                 )
                 .body(bodies)
                 .canCloseWithEscape(true)
@@ -430,7 +458,7 @@ public final class HomeCommand implements CommandExecutor {
         player.showDialog(dialog);
     }
 
-    // İSİM DEĞİŞTİRME DİALOGU
+    // EV ADI DEĞİŞTİRME
     private void openRenameDialog(Player player, String oldName) {
 
         if (manager.find(player, oldName) == null) {
@@ -440,21 +468,25 @@ public final class HomeCommand implements CommandExecutor {
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(
-                        text("Ev İsmini Değiştir", NamedTextColor.YELLOW)
+                        text(
+                                "Ev İsmini Değiştir",
+                                NamedTextColor.YELLOW
+                        )
                 )
                 .body(List.of(
-                        item(Material.NAME_TAG),
-                        DialogBody.plainMessage(
-                                text(
-                                        "Yeni ev ismini aşağıya yazın.",
-                                        NamedTextColor.GRAY
-                                )
+                        item(
+                                Material.NAME_TAG,
+                                "Yeni ev ismini aşağıya yazın.",
+                                NamedTextColor.GRAY
                         )
                 ))
                 .inputs(List.of(
                         DialogInput.text(
                                 "new_name",
-                                text("Yeni Ev İsmi", NamedTextColor.YELLOW)
+                                text(
+                                        "Yeni Ev İsmi",
+                                        NamedTextColor.YELLOW
+                                )
                         )
                         .initial(oldName)
                         .maxLength(16)
@@ -467,7 +499,10 @@ public final class HomeCommand implements CommandExecutor {
                 .type(DialogType.confirmation(
 
                         ActionButton.builder(
-                                text("Kaydet", NamedTextColor.GREEN)
+                                text(
+                                        "Kaydet",
+                                        NamedTextColor.GREEN
+                                )
                         )
                         .tooltip(text(
                                 "Yeni ismi kaydet",
@@ -525,7 +560,10 @@ public final class HomeCommand implements CommandExecutor {
     }
 
     // EV SİLME ONAYI
-    private void openDeleteConfirmation(Player player, String name) {
+    private void openDeleteConfirmation(
+            Player player,
+            String name
+    ) {
 
         if (manager.find(player, name) == null) {
             player.sendMessage("Ev bulunamadı!");
@@ -538,13 +576,10 @@ public final class HomeCommand implements CommandExecutor {
                 )
                 .body(List.of(
 
-                        item(Material.TNT),
-
-                        DialogBody.plainMessage(
-                                text(
-                                        name + " adlı evi silmek istediğinize emin misiniz?",
-                                        NamedTextColor.YELLOW
-                                )
+                        item(
+                                Material.TNT,
+                                name + " adlı evi silmek istediğinize emin misiniz?",
+                                NamedTextColor.YELLOW
                         ),
 
                         DialogBody.plainMessage(
