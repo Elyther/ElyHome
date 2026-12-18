@@ -1,0 +1,39 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/ender_pearl.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [""]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/name_tag.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [""]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/tnt.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [""]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/arrow.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [""]
+    },
+    {
+      "type": "bitmap",
+      "file": "minecraft:item/emerald.png",
+      "ascent": 8,
+      "height": 16,
+      "chars": [""]
+    }
+  ]
+}
