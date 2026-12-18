@@ -35,8 +35,27 @@ public final class HomeManager {
         return storage.delete(player.getUniqueId(), name);
     }
 
-    public int limit(Player player) {
+    public boolean rename(Player player, String oldName, String newName) {
+        if (newName == null ||
+                !NAME_PATTERN.matcher(newName).matches()) {
+            return false;
+        }
 
+        if (find(player, oldName) == null) return false;
+
+        if (!oldName.equalsIgnoreCase(newName)
+                && find(player, newName) != null) {
+            return false;
+        }
+
+        return storage.rename(
+                player.getUniqueId(),
+                oldName,
+                newName
+        );
+    }
+
+    public int limit(Player player) {
         if (plugin.getConfig().getBoolean("admin-bypass", true)
                 && player.hasPermission("elyhome.admin")) {
             return Integer.MAX_VALUE;
@@ -48,9 +67,7 @@ public final class HomeManager {
                 "home-limits." + group, -1
         );
 
-        if (limit >= 0) {
-            return limit;
-        }
+        if (limit >= 0) return limit;
 
         return plugin.getConfig().getInt("home-limits.default", 1);
     }
@@ -65,7 +82,6 @@ public final class HomeManager {
             if (user != null) {
                 return user.getPrimaryGroup().toLowerCase(Locale.ROOT);
             }
-
         } catch (IllegalStateException ignored) {
         }
 
@@ -73,28 +89,22 @@ public final class HomeManager {
     }
 
     public boolean set(Player player, String name, Location location) {
-
-        if (name == null || !NAME_PATTERN.matcher(name).matches()) {
+        if (name == null ||
+                !NAME_PATTERN.matcher(name).matches()) {
             return false;
         }
 
-        if (location.getWorld() == null) {
-            return false;
-        }
+        if (location.getWorld() == null) return false;
 
         List<Home> homes = list(player);
 
         boolean updating = homes.stream()
-                .anyMatch(home -> home.name().equalsIgnoreCase(name));
+                .anyMatch(h -> h.name().equalsIgnoreCase(name));
 
         if (!updating && homes.size() >= limit(player)) {
             return false;
         }
 
-        return storage.save(
-                player.getUniqueId(),
-                name,
-                location
-        );
+        return storage.save(player.getUniqueId(), name, location);
     }
 }
