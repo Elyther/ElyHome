@@ -10,7 +10,6 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -103,6 +102,15 @@ public final class HomeCommand implements CommandExecutor {
                     return true;
                 }
 
+                // İSİM DEĞİŞTİRME DİALOGU
+                if (args[0].equalsIgnoreCase("renamegui")
+                        && args.length >= 2) {
+
+                    openRenameDialog(player, args[1]);
+                    return true;
+                }
+
+                // EV SİLME
                 if (args[0].equalsIgnoreCase("delete")
                         && args.length >= 2) {
 
@@ -121,6 +129,7 @@ public final class HomeCommand implements CommandExecutor {
                     return true;
                 }
 
+                // KOMUTLA İSİM DEĞİŞTİRME
                 if (args[0].equalsIgnoreCase("rename")
                         && args.length == 3) {
 
@@ -192,7 +201,7 @@ public final class HomeCommand implements CommandExecutor {
         return true;
     }
 
-    // TELEPORT
+    // IŞINLANMA
     private void teleport(Player player, String name) {
 
         Home home = manager.find(player, name);
@@ -459,7 +468,10 @@ public final class HomeCommand implements CommandExecutor {
                         ActionButton.builder(
                                 text("Kaydet", NamedTextColor.GREEN)
                         )
-                        .tooltip(text("Yeni ismi kaydet", NamedTextColor.GRAY))
+                        .tooltip(text(
+                                "Yeni ismi kaydet",
+                                NamedTextColor.GRAY
+                        ))
                         .action(DialogAction.customClick(
                                 (view, audience) -> {
 
@@ -511,7 +523,7 @@ public final class HomeCommand implements CommandExecutor {
         player.showDialog(dialog);
     }
 
-    // SİLME ONAYI
+    // EV SİLME ONAYI
     private void openDeleteConfirmation(Player player, String name) {
 
         if (manager.find(player, name) == null) {
