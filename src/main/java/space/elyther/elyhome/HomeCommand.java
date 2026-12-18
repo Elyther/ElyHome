@@ -8,7 +8,6 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import io.papermc.paper.registry.data.dialog.input.DialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.ClickCallback;
@@ -16,11 +15,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -35,9 +32,6 @@ public final class HomeCommand implements CommandExecutor {
     private final JavaPlugin plugin;
     private final HomeManager manager;
 
-    private static final Key ICON_FONT =
-            Key.key("elyhome", "icons");
-
     public HomeCommand(JavaPlugin plugin, HomeManager manager) {
         this.plugin = plugin;
         this.manager = manager;
@@ -47,25 +41,19 @@ public final class HomeCommand implements CommandExecutor {
         return Component.text(value, color);
     }
 
-    // IKONLU DÜYMƏ
+    // SIMVOLLARI OLAN DÜYMƏ
     private ActionButton button(
             String title,
             String command,
             NamedTextColor color,
             String icon
     ) {
-
-        Component label = Component.text(icon)
-                .font(ICON_FONT)
-                .append(Component.space())
+        Component label = Component.text(icon + " ", NamedTextColor.WHITE)
                 .append(text(title, color));
 
         return ActionButton.builder(label)
                 .width(220)
-                .tooltip(text(
-                        "Tıklamak için seç",
-                        NamedTextColor.GRAY
-                ))
+                .tooltip(text("Tıklamak için seç", NamedTextColor.GRAY))
                 .action(DialogAction.staticAction(
                         ClickEvent.runCommand(command)
                 ))
@@ -80,79 +68,54 @@ public final class HomeCommand implements CommandExecutor {
             String label,
             String[] args
     ) {
-
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(
-                    "Bu komutu yalnızca oyuncular kullanabilir."
-            );
+            sender.sendMessage("Bu komutu yalnızca oyuncular kullanabilir.");
             return true;
         }
 
         switch (command.getName().toLowerCase()) {
 
             case "home" -> {
-
                 if (args.length == 0) {
                     openDialog(player);
                     return true;
                 }
 
-                if (args[0].equalsIgnoreCase("menu")
-                        && args.length >= 2) {
-
+                if (args[0].equalsIgnoreCase("menu") && args.length >= 2) {
                     openHomeMenu(player, args[1]);
                     return true;
                 }
 
-                if (args[0].equalsIgnoreCase("confirmdelete")
-                        && args.length >= 2) {
-
+                if (args[0].equalsIgnoreCase("confirmdelete") && args.length >= 2) {
                     openDeleteConfirmation(player, args[1]);
                     return true;
                 }
 
-                if (args[0].equalsIgnoreCase("renamegui")
-                        && args.length >= 2) {
-
+                if (args[0].equalsIgnoreCase("renamegui") && args.length >= 2) {
                     openRenameDialog(player, args[1]);
                     return true;
                 }
 
-                if (args[0].equalsIgnoreCase("delete")
-                        && args.length >= 2) {
-
-                    boolean deleted =
-                            manager.delete(player, args[1]);
+                if (args[0].equalsIgnoreCase("delete") && args.length >= 2) {
+                    boolean deleted = manager.delete(player, args[1]);
 
                     player.sendMessage(text(
-                            deleted
-                                    ? "Ev başarıyla silindi."
-                                    : "Ev bulunamadı.",
-                            deleted
-                                    ? NamedTextColor.GREEN
-                                    : NamedTextColor.RED
+                            deleted ? "Ev başarıyla silindi." : "Ev bulunamadı.",
+                            deleted ? NamedTextColor.GREEN : NamedTextColor.RED
                     ));
 
                     openDialog(player);
                     return true;
                 }
 
-                if (args[0].equalsIgnoreCase("rename")
-                        && args.length == 3) {
-
-                    boolean result = manager.rename(
-                            player,
-                            args[1],
-                            args[2]
-                    );
+                if (args[0].equalsIgnoreCase("rename") && args.length == 3) {
+                    boolean result = manager.rename(player, args[1], args[2]);
 
                     player.sendMessage(text(
                             result
                                     ? "Ev adı başarıyla değiştirildi."
                                     : "Yeni ev adı geçersiz veya zaten kullanılıyor.",
-                            result
-                                    ? NamedTextColor.GREEN
-                                    : NamedTextColor.RED
+                            result ? NamedTextColor.GREEN : NamedTextColor.RED
                     ));
 
                     openDialog(player);
@@ -164,10 +127,7 @@ public final class HomeCommand implements CommandExecutor {
             }
 
             case "sethome" -> {
-
-                String name = args.length == 0
-                        ? "home"
-                        : args[0];
+                String name = args.length == 0 ? "home" : args[0];
 
                 boolean success = manager.set(
                         player,
@@ -179,31 +139,23 @@ public final class HomeCommand implements CommandExecutor {
                         success
                                 ? "Ev başarıyla kaydedildi: " + name
                                 : "Ev limiti dolu veya ev adı geçersiz!",
-                        success
-                                ? NamedTextColor.GREEN
-                                : NamedTextColor.RED
+                        success ? NamedTextColor.GREEN : NamedTextColor.RED
                 ));
 
                 return true;
             }
 
             case "delhome" -> {
-
                 if (args.length == 0) {
-                    player.sendMessage(
-                            "Kullanım: /delhome <isim>"
-                    );
+                    player.sendMessage("Kullanım: /delhome <isim>");
                     return true;
                 }
 
-                boolean deleted =
-                        manager.delete(player, args[0]);
+                boolean deleted = manager.delete(player, args[0]);
 
                 player.sendMessage(text(
                         deleted ? "Ev silindi." : "Ev bulunamadı.",
-                        deleted
-                                ? NamedTextColor.GREEN
-                                : NamedTextColor.RED
+                        deleted ? NamedTextColor.GREEN : NamedTextColor.RED
                 ));
 
                 return true;
@@ -215,46 +167,32 @@ public final class HomeCommand implements CommandExecutor {
 
     // IŞINLANMA
     private void teleport(Player player, String name) {
-
         Home home = manager.find(player, name);
 
         if (home == null) {
-            player.sendMessage(text(
-                    "Ev bulunamadı!",
-                    NamedTextColor.RED
-            ));
+            player.sendMessage(text("Ev bulunamadı!", NamedTextColor.RED));
             return;
         }
 
         Location saved = home.location();
 
         if (saved == null || saved.getWorld() == null) {
-            player.sendMessage(text(
-                    "Ev dünyası bulunamadı!",
-                    NamedTextColor.RED
-            ));
+            player.sendMessage(text("Ev dünyası bulunamadı!", NamedTextColor.RED));
             return;
         }
 
         String worldName = saved.getWorld().getName();
-
         World world = Bukkit.getWorld(worldName);
 
         if (world == null) {
-
-            File folder = new File(
-                    Bukkit.getWorldContainer(),
-                    worldName
-            );
+            File folder = new File(Bukkit.getWorldContainer(), worldName);
 
             if (!new File(folder, "level.dat").exists()) {
                 player.sendMessage("Ev dünyası bulunamadı!");
                 return;
             }
 
-            world = Bukkit.createWorld(
-                    new WorldCreator(worldName)
-            );
+            world = Bukkit.createWorld(new WorldCreator(worldName));
         }
 
         if (world == null) {
@@ -278,16 +216,13 @@ public final class HomeCommand implements CommandExecutor {
 
         player.teleportAsync(destination).thenAccept(success ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
-
                     if (!player.isOnline()) return;
 
                     player.sendMessage(text(
                             success
                                     ? "Evine ışınlandın: " + name
                                     : "Işınlanma başarısız!",
-                            success
-                                    ? NamedTextColor.GREEN
-                                    : NamedTextColor.RED
+                            success ? NamedTextColor.GREEN : NamedTextColor.RED
                     ));
                 })
         );
@@ -295,18 +230,15 @@ public final class HomeCommand implements CommandExecutor {
 
     // ANA MENÜ
     private void openDialog(Player player) {
-
         List<Home> homes = manager.list(player);
-
         List<ActionButton> buttons = new ArrayList<>();
 
         for (Home home : homes) {
-
             buttons.add(button(
                     home.name(),
                     "/home menu " + home.name(),
                     NamedTextColor.AQUA,
-                    "\uE001"
+                    "⌂"
             ));
         }
 
@@ -314,7 +246,7 @@ public final class HomeCommand implements CommandExecutor {
                 "Ev Oluştur",
                 "/sethome",
                 NamedTextColor.GREEN,
-                "\uE005"
+                "+"
         ));
 
         int limit = manager.limit(player);
@@ -347,7 +279,6 @@ public final class HomeCommand implements CommandExecutor {
 
     // EV YÖNETİMİ
     private void openHomeMenu(Player player, String name) {
-
         Home home = manager.find(player, name);
 
         if (home == null) {
@@ -356,33 +287,29 @@ public final class HomeCommand implements CommandExecutor {
         }
 
         List<ActionButton> buttons = List.of(
-
                 button(
                         "Işınlan",
                         "/home " + name,
                         NamedTextColor.GREEN,
-                        "\uE001"
+                        "➤"
                 ),
-
                 button(
                         "İsmi Değiştir",
                         "/home renamegui " + name,
                         NamedTextColor.YELLOW,
-                        "\uE002"
+                        "✎"
                 ),
-
                 button(
                         "Evi Sil",
                         "/home confirmdelete " + name,
                         NamedTextColor.RED,
-                        "\uE003"
+                        "✖"
                 ),
-
                 button(
                         "Geri Dön",
                         "/home",
                         NamedTextColor.GRAY,
-                        "\uE004"
+                        "←"
                 )
         );
 
@@ -400,7 +327,6 @@ public final class HomeCommand implements CommandExecutor {
 
     // EV ADI DEĞİŞTİRME
     private void openRenameDialog(Player player, String oldName) {
-
         if (manager.find(player, oldName) == null) {
             player.sendMessage("Ev bulunamadı!");
             return;
@@ -408,10 +334,7 @@ public final class HomeCommand implements CommandExecutor {
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(
-                        text(
-                                "Ev İsmini Değiştir",
-                                NamedTextColor.YELLOW
-                        )
+                        text("Ev İsmini Değiştir", NamedTextColor.YELLOW)
                 )
                 .body(List.of(
                         DialogBody.plainMessage(
@@ -424,10 +347,7 @@ public final class HomeCommand implements CommandExecutor {
                 .inputs(List.of(
                         DialogInput.text(
                                 "new_name",
-                                text(
-                                        "Yeni Ev İsmi",
-                                        NamedTextColor.YELLOW
-                                )
+                                text("Yeni Ev İsmi", NamedTextColor.YELLOW)
                         )
                         .initial(oldName)
                         .maxLength(16)
@@ -440,25 +360,18 @@ public final class HomeCommand implements CommandExecutor {
                 .type(DialogType.confirmation(
 
                         ActionButton.builder(
-                                text(
-                                        "Kaydet",
-                                        NamedTextColor.GREEN
-                                )
+                                text("Kaydet", NamedTextColor.GREEN)
                         )
                         .width(220)
                         .action(DialogAction.customClick(
                                 (view, audience) -> {
-
                                     if (!(audience instanceof Player target)) {
                                         return;
                                     }
 
-                                    String newName =
-                                            view.getText("new_name");
+                                    String newName = view.getText("new_name");
 
-                                    if (newName == null
-                                            || newName.isBlank()) {
-
+                                    if (newName == null || newName.isBlank()) {
                                         target.sendMessage(text(
                                                 "Yeni ev ismi boş olamaz!",
                                                 NamedTextColor.RED
@@ -493,7 +406,7 @@ public final class HomeCommand implements CommandExecutor {
                                 "Vazgeç",
                                 "/home menu " + oldName,
                                 NamedTextColor.RED,
-                                "\uE004"
+                                "←"
                         )
                 ))
         );
@@ -502,11 +415,7 @@ public final class HomeCommand implements CommandExecutor {
     }
 
     // EV SİLME ONAYI
-    private void openDeleteConfirmation(
-            Player player,
-            String name
-    ) {
-
+    private void openDeleteConfirmation(Player player, String name) {
         if (manager.find(player, name) == null) {
             player.sendMessage("Ev bulunamadı!");
             return;
@@ -538,14 +447,14 @@ public final class HomeCommand implements CommandExecutor {
                                 "Evet, Sil",
                                 "/home delete " + name,
                                 NamedTextColor.RED,
-                                "\uE003"
+                                "✖"
                         ),
 
                         button(
                                 "Vazgeç",
                                 "/home menu " + name,
                                 NamedTextColor.GREEN,
-                                "\uE004"
+                                "←"
                         )
                 ))
         );
