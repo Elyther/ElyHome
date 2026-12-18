@@ -1,27 +1,16 @@
 name: ElyHome
-version: '1.1.0'
+version: 2.0
 main: space.elyther.elyhome.ElyHome
-api-version: '26.3'
-author: Elyther
-description: ElyHome home management plugin
-
-softdepend:
-  - LuckPerms
+api-version: '1.21'
 
 commands:
   home:
-    description: Open homes menu or teleport
-    usage: /home [name]
-
+    description: Ev menüsü
   sethome:
-    description: Set a home
-    usage: /sethome [name]
-
+    description: Ev oluştur
   delhome:
-    description: Delete a home
-    usage: /delhome <name>
+    description: Ev sil
 
 permissions:
   elyhome.admin:
-    description: Bypass home limits
     default: op
