@@ -271,7 +271,7 @@ public final class HomeCommand implements CommandExecutor {
                 .body(bodies)
                 .canCloseWithEscape(true)
                 .build())
-                .type(DialogType.multiAction(buttons, null, 2))
+                .type(DialogType.multiAction(buttons, null, 1))
         );
 
         player.showDialog(dialog);
